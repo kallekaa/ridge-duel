@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ridge Duel</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #121018;
+      --panel: #211d2b;
+      --panel-2: #302a3b;
+      --ink: #f4e8c1;
+      --muted: #b8a98b;
+      --green: #7ad66d;
+      --red: #e85f5f;
+      --gold: #ffd15c;
+      --cyan: #5ed6d1;
+      --soil: #6c4930;
+      --soil-dark: #3e2a24;
+      --sky: #21294b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(94, 214, 209, 0.13), transparent 36rem),
+        linear-gradient(180deg, #171321 0%, #0d0c11 100%);
+      color: var(--ink);
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .shell {
+      width: min(100%, 1100px);
+      display: grid;
+      gap: 12px;
+    }
+
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--gold);
+      font-size: clamp(1.6rem, 4vw, 3rem);
+      line-height: 0.9;
+      text-shadow: 4px 4px 0 #000;
+      letter-spacing: 0;
+    }
+
+    .tagline {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    button {
+      border: 3px solid #08070b;
+      border-radius: 6px;
+      background: var(--gold);
+      color: #1b1720;
+      cursor: pointer;
+      font: 700 1rem "Courier New", Courier, monospace;
+      padding: 10px 14px;
+      box-shadow: 4px 4px 0 #000;
+      transition: transform 80ms ease, box-shadow 80ms ease, filter 120ms ease;
+    }
+
+    button:hover {
+      filter: brightness(1.08);
+    }
+
+    button:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0 #000;
+    }
+
+    .game-frame {
+      border: 5px solid #08070b;
+      border-radius: 8px;
+      background: #08070b;
+      box-shadow: 0 0 0 3px #40364d, 10px 10px 0 #000;
+      overflow: hidden;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      image-rendering: pixelated;
+      background: var(--sky);
+      aspect-ratio: 16 / 9;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr minmax(210px, 0.8fr) 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, var(--panel) 0%, #181420 100%);
+      border: 3px solid #08070b;
+      border-radius: 8px;
+      box-shadow: 4px 4px 0 #000;
+      padding: 12px;
+    }
+
+    .tank-card {
+      display: grid;
+      gap: 8px;
+    }
+
+    .tank-name {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+    }
+
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border: 3px solid #08070b;
+      box-shadow: 2px 2px 0 #000;
+    }
+
+    .bar {
+      height: 20px;
+      padding: 3px;
+      border: 3px solid #08070b;
+      background: #100d14;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--green), #d1ed68);
+      transition: width 220ms ease;
+    }
+
+    .active {
+      outline: 3px solid var(--gold);
+      outline-offset: -6px;
+    }
+
+    .readout {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+
+    .stat {
+      background: var(--panel-2);
+      border: 3px solid #08070b;
+      border-radius: 6px;
+      padding: 8px 6px;
+      min-width: 0;
+    }
+
+    .label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-bottom: 4px;
+    }
+
+    .value {
+      color: var(--cyan);
+      font-weight: 700;
+      font-size: 1rem;
+      overflow-wrap: anywhere;
+    }
+
+    .help {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .key {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .message {
+      color: var(--gold);
+      min-height: 1.2em;
+      margin-top: 8px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    @media (max-width: 760px) {
+      body {
+        padding: 10px;
+      }
+
+      header,
+      .hud {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        align-items: start;
+        display: grid;
+      }
+
+      .hud {
+        display: grid;
+      }
+
+      .help {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <h1>RIDGE DUEL</h1>
+        <div class="tagline">Turn-based artillery on collapsible pixel terrain</div>
+      </div>
+      <button id="restart" type="button">Restart</button>
+    </header>
+
+    <section class="game-frame" aria-label="Game canvas">
+      <canvas id="game" width="960" height="540"></canvas>
+    </section>
+
+    <section class="hud" aria-label="Game status and controls">
+      <div class="panel tank-card" id="card0">
+        <div class="tank-name"><span><span class="swatch" style="display:inline-block;background:#5ed6d1"></span> Cyan Battery</span><span id="hp0Text">100</span></div>
+        <div class="bar" aria-label="Cyan Battery health"><div class="bar-fill" id="hp0"></div></div>
+      </div>
+
+      <div class="panel">
+        <div class="readout">
+          <div class="stat"><span class="label">Angle</span><span class="value" id="angle">45</span></div>
+          <div class="stat"><span class="label">Power</span><span class="value" id="power">58</span></div>
+          <div class="stat"><span class="label">Wind</span><span class="value" id="wind">0</span></div>
+        </div>
+        <div class="message" id="message"></div>
+      </div>
+
+      <div class="panel tank-card" id="card1">
+        <div class="tank-name"><span><span class="swatch" style="display:inline-block;background:#e85f5f"></span> Red Battery</span><span id="hp1Text">100</span></div>
+        <div class="bar" aria-label="Red Battery health"><div class="bar-fill" id="hp1"></div></div>
+      </div>
+    </section>
+
+    <section class="panel help" aria-label="Keyboard controls">
+      <div><span class="key">Left/Right</span> angle</div>
+      <div><span class="key">Up/Down</span> power</div>
+      <div><span class="key">Space/Enter</span> fire</div>
+      <div><span class="key">R</span> restart</div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width;
+      const H = canvas.height;
+      const GROUND_BASE = 415;
+      const gravity = 120;
+      const tanks = [
+        { name: "Cyan Battery", color: "#5ed6d1", dark: "#256e7c", x: 120, y: 0, angle: 48, power: 58, hp: 100, dir: 1 },
+        { name: "Red Battery", color: "#e85f5f", dark: "#8d2935", x: 840, y: 0, angle: 132, power: 58, hp: 100, dir: -1 }
+      ];
+      const state = {
+        terrain: [],
+        stars: [],
+        current: 0,
+        wind: 0,
+        projectile: null,
+        particles: [],
+        gameOver: false,
+        message: ""
+      };
+
+      const els = {
+        restart: document.getElementById("restart"),
+        angle: document.getElementById("angle"),
+        power: document.getElementById("power"),
+        wind: document.getElementById("wind"),
+        message: document.getElementById("message"),
+        hp: [document.getElementById("hp0"), document.getElementById("hp1")],
+        hpText: [document.getElementById("hp0Text"), document.getElementById("hp1Text")],
+        cards: [document.getElementById("card0"), document.getElementById("card1")]
+      };
+
+      function rand(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      function newWind() {
+        state.wind = Math.round(rand(-28, 28));
+      }
+
+      function buildTerrain() {
+        state.terrain = new Array(W);
+        const peaks = [
+          { x: rand(130, 260), amp: rand(26, 52), width: rand(75, 140) },
+          { x: rand(400, 560), amp: rand(-22, 45), width: rand(100, 180) },
+          { x: rand(700, 850), amp: rand(24, 58), width: rand(80, 150) }
+        ];
+
+        for (let x = 0; x < W; x++) {
+          let y = GROUND_BASE + Math.sin(x * 0.014) * 16 + Math.sin(x * 0.031 + 1.7) * 9;
+          for (const peak of peaks) {
+            const d = (x - peak.x) / peak.width;
+            y -= peak.amp * Math.exp(-d * d);
+          }
+          y += rand(-2, 2);
+          state.terrain[x] = clamp(y, 280, 486);
+        }
+      }
+
+      function placeTanks() {
+        tanks[0].x = 118;
+        tanks[1].x = W - 118;
+        for (const tank of tanks) {
+          tank.y = terrainAt(tank.x) - 10;
+        }
+      }
+
+      function makeStars() {
+        state.stars = [];
+        for (let i = 0; i < 90; i++) {
+          state.stars.push({ x: rand(0, W), y: rand(12, 255), size: Math.random() > 0.85 ? 2 : 1, twinkle: rand(0, Math.PI * 2) });
+        }
+      }
+
+      function resetGame() {
+        tanks[0].angle = 48;
+        tanks[1].angle = 132;
+        tanks[0].power = 58;
+        tanks[1].power = 58;
+        tanks[0].hp = 100;
+        tanks[1].hp = 100;
+        state.current = Math.random() > 0.5 ? 1 : 0;
+        state.projectile = null;
+        state.particles = [];
+        state.gameOver = false;
+        state.message = `${tanks[state.current].name} aims first`;
+        buildTerrain();
+        placeTanks();
+        makeStars();
+        newWind();
+        updateHud();
+      }
+
+      function terrainAt(x) {
+        const ix = clamp(Math.round(x), 0, W - 1);
+        return state.terrain[ix] ?? H;
+      }
+
+      function drawSky(time) {
+        const gradient = ctx.createLinearGradient(0, 0, 0, H);
+        gradient.addColorStop(0, "#182346");
+        gradient.addColorStop(0.55, "#2f2b51");
+        gradient.addColorStop(1, "#5d493f");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, W, H);
+
+        for (const star of state.stars) {
+          const glow = 0.55 + Math.sin(time * 0.002 + star.twinkle) * 0.35;
+          ctx.fillStyle = `rgba(244, 232, 193, ${glow})`;
+          ctx.fillRect(Math.round(star.x), Math.round(star.y), star.size, star.size);
+        }
+
+        ctx.fillStyle = "rgba(255, 209, 92, 0.18)";
+        ctx.fillRect(0, 258, W, 3);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.12)";
+        ctx.fillRect(0, 261, W, 5);
+      }
+
+      function drawTerrain() {
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        for (let x = 0; x < W; x++) {
+          ctx.lineTo(x, state.terrain[x]);
+        }
+        ctx.lineTo(W, H);
+        ctx.closePath();
+        ctx.fillStyle = "#6c4930";
+        ctx.fill();
+
+        ctx.beginPath();
+        for (let x = 0; x < W; x++) {
+          if (x === 0) ctx.moveTo(x, state.terrain[x]);
+          else ctx.lineTo(x, state.terrain[x]);
+        }
+        ctx.strokeStyle = "#9c7042";
+        ctx.lineWidth = 5;
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(0,0,0,0.18)";
+        for (let x = 0; x < W; x += 8) {
+          const y = state.terrain[x] + 12;
+          ctx.fillRect(x, y, 5, H - y);
+        }
+        ctx.fillStyle = "#3e2a24";
+        ctx.fillRect(0, H - 14, W, 14);
+      }
+
+      function drawTank(tank, active) {
+        const x = Math.round(tank.x);
+        const y = Math.round(terrainAt(tank.x));
+        tank.y = y - 10;
+
+        ctx.save();
+        ctx.translate(x, y - 10);
+        if (active && !state.projectile && !state.gameOver) {
+          ctx.fillStyle = "rgba(255, 209, 92, 0.24)";
+          ctx.fillRect(-25, -22, 50, 28);
+        }
+
+        ctx.fillStyle = "#08070b";
+        ctx.fillRect(-22, 0, 44, 7);
+        ctx.fillRect(-16, -12, 32, 14);
+        ctx.fillStyle = tank.dark;
+        ctx.fillRect(-20, -3, 40, 7);
+        ctx.fillStyle = tank.color;
+        ctx.fillRect(-15, -15, 30, 13);
+        ctx.fillRect(-9, -22, 18, 9);
+
+        const barrelAngle = tank.angle * Math.PI / 180;
+        ctx.translate(0, -18);
+        ctx.rotate(-barrelAngle);
+        ctx.fillStyle = "#08070b";
+        ctx.fillRect(0, -4, 29, 8);
+        ctx.fillStyle = tank.color;
+        ctx.fillRect(0, -2, 28, 4);
+        ctx.restore();
+      }
+
+      function drawProjectile() {
+        if (!state.projectile) return;
+        const p = state.projectile;
+        ctx.fillStyle = "#08070b";
+        ctx.fillRect(Math.round(p.x) - 4, Math.round(p.y) - 4, 8, 8);
+        ctx.fillStyle = "#ffd15c";
+        ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4);
+      }
+
+      function drawParticles() {
+        for (const part of state.particles) {
+          ctx.globalAlpha = clamp(part.life / part.maxLife, 0, 1);
+          ctx.fillStyle = part.color;
+          ctx.fillRect(Math.round(part.x), Math.round(part.y), part.size, part.size);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawAimGuide() {
+        if (state.projectile || state.gameOver) return;
+        const tank = tanks[state.current];
+        const a = tank.angle * Math.PI / 180;
+        const muzzle = muzzlePoint(tank);
+        ctx.fillStyle = "rgba(255, 209, 92, 0.75)";
+        for (let i = 1; i <= 5; i++) {
+          const dx = Math.cos(a) * i * 12;
+          const dy = -Math.sin(a) * i * 12;
+          ctx.fillRect(Math.round(muzzle.x + dx), Math.round(muzzle.y + dy), 3, 3);
+        }
+      }
+
+      function draw(time) {
+        ctx.imageSmoothingEnabled = false;
+        drawSky(time);
+        drawTerrain();
+        drawAimGuide();
+        drawTank(tanks[0], state.current === 0);
+        drawTank(tanks[1], state.current === 1);
+        drawProjectile();
+        drawParticles();
+      }
+
+      function muzzlePoint(tank) {
+        const y = terrainAt(tank.x) - 28;
+        const a = tank.angle * Math.PI / 180;
+        return {
+          x: tank.x + Math.cos(a) * 32,
+          y: y - Math.sin(a) * 32
+        };
+      }
+
+      function fire() {
+        if (state.projectile || state.gameOver) return;
+        const tank = tanks[state.current];
+        const a = tank.angle * Math.PI / 180;
+        const speed = tank.power * 3.1;
+        const muzzle = muzzlePoint(tank);
+        state.projectile = {
+          x: muzzle.x,
+          y: muzzle.y,
+          vx: Math.cos(a) * speed,
+          vy: -Math.sin(a) * speed,
+          owner: state.current
+        };
+        state.message = "Shell away";
+        updateHud();
+      }
+
+      function makeExplosion(x, y, radius) {
+        for (let i = 0; i < 70; i++) {
+          const a = rand(0, Math.PI * 2);
+          const s = rand(25, 150);
+          state.particles.push({
+            x, y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s - rand(20, 95),
+            life: rand(0.35, 0.9),
+            maxLife: 0.9,
+            size: Math.random() > 0.65 ? 4 : 3,
+            color: Math.random() > 0.5 ? "#ffd15c" : "#e85f5f"
+          });
+        }
+
+        const start = clamp(Math.floor(x - radius), 0, W - 1);
+        const end = clamp(Math.ceil(x + radius), 0, W - 1);
+        for (let tx = start; tx <= end; tx++) {
+          const dx = tx - x;
+          const cut = Math.sqrt(Math.max(0, radius * radius - dx * dx));
+          const craterY = y + cut * 0.72;
+          if (state.terrain[tx] < craterY) {
+            state.terrain[tx] = clamp(craterY, 0, H);
+          }
+        }
+
+        for (const tank of tanks) {
+          const dist = Math.hypot(tank.x - x, tank.y - y);
+          if (dist < radius * 1.55) {
+            const damage = Math.round(clamp((radius * 1.55 - dist) * 1.15, 6, 54));
+            tank.hp = clamp(tank.hp - damage, 0, 100);
+          }
+        }
+
+        placeTanks();
+        const loser = tanks.findIndex(t => t.hp <= 0);
+        if (loser !== -1) {
+          state.gameOver = true;
+          state.message = `${tanks[1 - loser].name} wins`;
+        } else {
+          state.current = 1 - state.current;
+          newWind();
+          state.message = `${tanks[state.current].name}'s turn`;
+        }
+        updateHud();
+      }
+
+      function updateProjectile(dt) {
+        const p = state.projectile;
+        if (!p) return;
+
+        p.vx += state.wind * dt;
+        p.vy += gravity * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        if (p.x < -24 || p.x > W + 24 || p.y > H + 24) {
+          state.projectile = null;
+          state.current = 1 - state.current;
+          newWind();
+          state.message = `${tanks[state.current].name}'s turn`;
+          updateHud();
+          return;
+        }
+
+        for (const tank of tanks) {
+          if (Math.hypot(p.x - tank.x, p.y - tank.y) < 18) {
+            state.projectile = null;
+            makeExplosion(p.x, p.y, 38);
+            return;
+          }
+        }
+
+        if (p.x >= 0 && p.x < W && p.y >= terrainAt(p.x)) {
+          state.projectile = null;
+          makeExplosion(p.x, terrainAt(p.x), 38);
+        }
+      }
+
+      function updateParticles(dt) {
+        state.particles = state.particles.filter(part => {
+          part.life -= dt;
+          part.vy += gravity * 0.75 * dt;
+          part.x += part.vx * dt;
+          part.y += part.vy * dt;
+          return part.life > 0;
+        });
+      }
+
+      function updateHud() {
+        const tank = tanks[state.current];
+        els.angle.textContent = `${Math.round(tank.angle)} deg`;
+        els.power.textContent = Math.round(tank.power);
+        els.wind.textContent = state.wind === 0 ? "calm" : `${state.wind > 0 ? ">" : "<"} ${Math.abs(state.wind)}`;
+        els.message.textContent = state.message;
+
+        tanks.forEach((t, i) => {
+          els.hp[i].style.width = `${t.hp}%`;
+          els.hp[i].style.background = t.hp > 50
+            ? "linear-gradient(90deg, #7ad66d, #d1ed68)"
+            : t.hp > 25
+              ? "linear-gradient(90deg, #ffd15c, #f49b45)"
+              : "linear-gradient(90deg, #e85f5f, #b4263a)";
+          els.hpText[i].textContent = Math.round(t.hp);
+          els.cards[i].classList.toggle("active", i === state.current && !state.gameOver);
+        });
+      }
+
+      function adjustAngle(delta) {
+        if (state.projectile || state.gameOver) return;
+        const tank = tanks[state.current];
+        if (state.current === 0) tank.angle = clamp(tank.angle + delta, 5, 85);
+        else tank.angle = clamp(tank.angle + delta, 95, 175);
+        updateHud();
+      }
+
+      function adjustPower(delta) {
+        if (state.projectile || state.gameOver) return;
+        const tank = tanks[state.current];
+        tank.power = clamp(tank.power + delta, 12, 95);
+        updateHud();
+      }
+
+      window.addEventListener("keydown", event => {
+        if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " ", "Enter"].includes(event.key)) {
+          event.preventDefault();
+        }
+        if (event.key === "ArrowLeft") adjustAngle(state.current === 0 ? 1 : -1);
+        if (event.key === "ArrowRight") adjustAngle(state.current === 0 ? -1 : 1);
+        if (event.key === "ArrowUp") adjustPower(2);
+        if (event.key === "ArrowDown") adjustPower(-2);
+        if (event.key === " " || event.key === "Enter") fire();
+        if (event.key.toLowerCase() === "r") resetGame();
+      });
+
+      canvas.addEventListener("click", fire);
+      els.restart.addEventListener("click", resetGame);
+
+      let last = performance.now();
+      function loop(time) {
+        const dt = Math.min((time - last) / 1000, 0.033);
+        last = time;
+        updateProjectile(dt);
+        updateParticles(dt);
+        draw(time);
+        requestAnimationFrame(loop);
+      }
+
+      resetGame();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
